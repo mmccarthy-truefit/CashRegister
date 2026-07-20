@@ -3,6 +3,8 @@
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
+> Also read [CONVENTIONS.md](../CONVENTIONS.md) for project-specific and organizational conventions.
+
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
 
 ## 1. Think Before Coding

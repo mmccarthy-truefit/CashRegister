@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cash Register</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      min-height: 100vh;
+    }
+
+    header {
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 20px 24px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p  { font-size: 0.875rem; color: #6b7280; margin-top: 4px; }
+
+    main {
+      max-width: 1024px;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      padding: 24px;
+    }
+    .card h2 { font-size: 1.125rem; font-weight: 600; margin-bottom: 20px; }
+
+    .info-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .info-box h3  { color: #1d4ed8; font-size: 0.875rem; font-weight: 600; margin-bottom: 8px; }
+    .info-box p   { color: #1d4ed8; font-size: 0.875rem; margin-bottom: 8px; }
+    .info-box a   { color: #1d4ed8; font-size: 0.875rem; display: inline-block; margin-top: 8px; }
+    .mono-block {
+      background: #dbeafe;
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-family: monospace;
+      font-size: 0.875rem;
+      color: #1e40af;
+      line-height: 1.6;
+    }
+    .mono-block + p { margin-top: 10px; }
+
+    .field-label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 6px; }
+    .file-row    { display: flex; align-items: center; gap: 12px; }
+    #file-input  { display: none; }
+
+    .btn-choose {
+      background: white;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      padding: 6px 14px;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-choose:hover { background: #f9fafb; }
+    #file-name     { font-size: 0.875rem; color: #374151; }
+    #file-selected { font-size: 0.75rem; color: #6b7280; margin-top: 4px; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .control-group label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 6px; }
+    .control-group select,
+    .control-group input[type="number"] {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 0.875rem;
+      background: white;
+    }
+
+    .btn-process {
+      width: 100%;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-process:hover    { background: #1d4ed8; }
+    .btn-process:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .btn-download {
+      background: #16a34a;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-download:hover    { background: #15803d; }
+    .btn-download:disabled { background: #86efac; cursor: not-allowed; }
+
+    .result-meta        { margin-bottom: 12px; }
+    .result-meta span   { display: block; font-size: 0.875rem; color: #374151; }
+
+    .result-output {
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+      padding: 16px;
+      font-family: monospace;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      min-height: 80px;
+      background: #fafafa;
+      color: #111827;
+    }
+
+    .error-msg {
+      color: #dc2626;
+      font-size: 0.875rem;
+      margin-top: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Cash Register</h1>
+  <p>Change calculation with dynamic programming (DP) optimization, or random denomination strategy for a given divisor.</p>
+</header>
+
+<main>
+  <div class="card">
+    <h2>File Processing</h2>
+
+    <div class="info-box">
+      <h3>File Format</h3>
+      <p>Upload a text file with one transaction per line in the format:</p>
+      <div class="mono-block">amount_owed,amount_paid</div>
+      <p>Example:</p>
+      <div class="mono-block">2.12,3.00<br>1.97,2.00<br>3.33,5.00</div>
+      <a href="#" id="download-sample">Download Sample File</a>
+    </div>
+
+    <div style="margin-bottom: 16px;">
+      <label class="field-label">Select File</label>
+      <div class="file-row">
+        <button class="btn-choose" onclick="document.getElementById('file-input').click()">Choose File</button>
+        <span id="file-name">No file chosen</span>
+      </div>
+      <div id="file-selected"></div>
+      <input type="file" id="file-input" accept=".txt,.csv">
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <label for="locale">Currency Locale</label>
+        <select id="locale">
+          <option value="en-US">US Dollar (en-US)</option>
+          <option value="en-GB">British Pound (en-GB)</option>
+          <option value="fr-FR">Euro / France (fr-FR)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="divisor">Divisor</label>
+        <input type="number" id="divisor" value="3" min="1">
+      </div>
+      <div class="control-group">
+        <label for="output-mode">Output Mode</label>
+        <select id="output-mode">
+          <option value="simple">Simple (formatted change only)</option>
+          <option value="verbose">Verbose (with transaction detail)</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-process" id="btn-process" onclick="processFile()">Process File</button>
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="results-header">
+      <h2>File Processing Results</h2>
+      <button class="btn-download" id="btn-download" disabled onclick="downloadResults()">Download Results</button>
+    </div>
+    <div class="result-meta" id="result-meta"></div>
+    <div class="result-output" id="result-output"></div>
+  </div>
+</main>
+
+<script>
+  const SAMPLE = '2.12,3.00\n1.97,2.00\n3.33,5.00\n5.00,5.00\n0.00,5.00\n';
+
+  let fileContent = null;
+  let lastOutput  = null;
+
+  document.getElementById('file-input').addEventListener('change', function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-selected').textContent =
+      `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+    const reader = new FileReader();
+    reader.onload = (ev) => { fileContent = ev.target.result; };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('download-sample').addEventListener('click', function (e) {
+    e.preventDefault();
+    triggerDownload(SAMPLE, 'sample_transactions.txt');
+  });
+
+  async function processFile() {
+    const errEl = document.getElementById('error-msg');
+    errEl.style.display = 'none';
+
+    if (!fileContent) {
+      showError('Please select a file first.');
+      return;
+    }
+
+    const btn = document.getElementById('btn-process');
+    btn.disabled = true;
+    btn.textContent = 'Processing…';
+
+    try {
+      const response = await fetch('/api/process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: fileContent,
+          locale:  document.getElementById('locale').value,
+          divisor: parseInt(document.getElementById('divisor').value, 10),
+          mode:    document.getElementById('output-mode').value,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        showError(data.error || 'Server error');
+        return;
+      }
+
+      lastOutput = data.output;
+
+      document.getElementById('result-meta').innerHTML =
+        `<span>Output Format:${data.format}</span><span>Results Length:${data.length} characters</span>`;
+      document.getElementById('result-output').textContent = data.output;
+      document.getElementById('btn-download').disabled = false;
+
+    } catch (err) {
+      showError(`Could not reach the server: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Process File';
+    }
+  }
+
+  function downloadResults() {
+    if (lastOutput) triggerDownload(lastOutput, 'change_results.txt');
+  }
+
+  function triggerDownload(content, filename) {
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));
+    Object.assign(document.createElement('a'), { href: url, download: filename }).click();
+    URL.revokeObjectURL(url);
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
